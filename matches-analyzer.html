@@ -1,93 +1,134 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Matches Analyzer</title>
 <style>
-:root{--bg:#070d24;--card:#0d1844;--line:#2748a6;--gold:#f5b942;--cyan:#3fe0d0;--green:#19d98b;--txt:#e8eeff;--mut:#8fa0d0;--amber:#ffb020}
+:root{--bg:#f2f3f4;--sf:#ffffff;--bd:#e6e9e9;--tx:#333333;--mu:#6e6e6e;--red:#ff444f;--redbg:#fff0f1;--grn:#00a79e;--grnbg:#e5f6f5;--amb:#c77c00;--ambbg:#fff4e0;--chip:#f2f3f4;--shadow:0 1px 2px rgba(0,0,0,.06);color-scheme:light}
+:root[data-theme="dark"]{--bg:#0e0e0e;--sf:#151717;--bd:#2b2f30;--tx:#ffffff;--mu:#9a9fa0;--red:#ff444f;--redbg:#2a1517;--grn:#00c3b5;--grnbg:#0b2a28;--amb:#ffad3a;--ambbg:#2b2210;--chip:#1d1f20;--shadow:none;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:radial-gradient(circle at 50% -10%,#16296e,#070d24 62%) fixed;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%;max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 24px)}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-header b{font-size:17px;letter-spacing:.5px;color:var(--gold)}
-.chip{font-size:12px;padding:5px 10px;border-radius:99px;background:#0d1844;border:1px solid var(--line);color:var(--mut)}
-.chip.on{color:var(--green);border-color:var(--green)}
-.banner{display:flex;justify-content:space-between;padding:9px 12px;border-radius:10px;font-weight:700;font-size:14px;margin-bottom:10px;background:#12307a;color:#cfe0ff}
-.banner.open{background:#0f6b4a;color:#c9ffe9}
-.banner.rev{background:#6b4a0f;color:#ffe7b8}
-.card{background:linear-gradient(180deg,#0f1f55,#0a1438);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+body{background:var(--bg);color:var(--tx);font-family:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:14px;min-height:100vh}
+.top{position:sticky;top:0;z-index:20}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--sf);border-bottom:1px solid var(--bd);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.brand{white-space:nowrap;display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.brand small{font-weight:400;color:var(--mu);font-size:12px}
+.logo{width:28px;height:28px;border-radius:6px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.hr{display:flex;gap:6px;align-items:center}
+.chip{white-space:nowrap;font-family:inherit;font-size:12px;padding:6px 12px;border-radius:99px;background:var(--chip);border:1px solid var(--bd);color:var(--mu);cursor:pointer}
+.chip.on{color:var(--grn);border-color:var(--grn)}
+.banner{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-weight:600;font-size:13px;background:var(--chip);border-bottom:1px solid var(--bd);color:var(--tx)}
+.banner.open{background:var(--grnbg);color:var(--grn)}
+.banner.rev{background:var(--ambbg);color:var(--amb)}
+.shell{display:flex;gap:16px;max-width:1000px;margin:0 auto;padding:16px;align-items:flex-start}
+#tabs{position:sticky;top:112px;display:flex;flex-direction:column;gap:4px;width:76px;flex:none}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:0;border-radius:8px;background:transparent;color:var(--mu);font-family:inherit;font-weight:600;font-size:11px;cursor:pointer}
+#tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button.on{background:var(--redbg);color:var(--red)}
+#main{flex:1;min-width:0;max-width:640px;margin:0 auto}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
 .mk{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
-.mk b{font-size:16px}.mk span{font-size:12px;color:var(--gold)}.mk .r{margin-left:auto;color:var(--mut)}
-#wheel{position:relative;width:min(100%,340px);aspect-ratio:1;margin:6px auto}
+.mk b{font-size:16px}.mk span{font-size:12px;color:var(--red);font-weight:600}.mk .r{margin-left:auto;color:var(--mu);font-weight:400}
+#wheel{position:relative;width:min(100%,340px);aspect-ratio:1;margin:8px auto}
 .dg,.pc{position:absolute;transform:translate(-50%,-50%);font-style:normal;text-decoration:none}
-.dg{width:13.5%;aspect-ratio:1;border-radius:50%;border:3px solid #b98a2e;background:#10204f;display:grid;place-items:center;font-weight:800;font-size:clamp(12px,4vw,17px);transition:all .25s}
-.dg.hot{border-color:var(--gold);background:#7a5a14;box-shadow:0 0 14px var(--gold);transform:translate(-50%,-50%) scale(1.22)}
-.dg.cold{border-color:var(--cyan);background:#0d4a52}
-.dg.cur{background:#fff;color:#0a1438;box-shadow:0 0 14px #fff}
-.pc{font-size:10px;color:var(--mut)}
-.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
-.legend b{color:var(--txt)}
-.win{margin-top:12px;border:1px solid #1d8f75;border-radius:14px;padding:12px;text-align:center;background:#08213a}
-.win.an{border-color:var(--line);background:#0a1844}
-.win.rv{border-color:#a97a1c;background:#241a08}
-.live{display:inline-block;font-size:11px;font-weight:700;color:var(--green);border:1px solid var(--green);border-radius:99px;padding:2px 9px;margin-right:6px}
-.st{font-size:12px;color:var(--mut)}
-#big{font-size:56px;font-weight:800;color:var(--gold);line-height:1.1;cursor:pointer;margin:6px 0}
-.win.an #big{color:#5f77b8}
+.dg{width:13.5%;aspect-ratio:1;border-radius:50%;border:2px solid var(--bd);background:var(--sf);color:var(--tx);display:grid;place-items:center;font-weight:700;font-size:clamp(12px,4vw,17px);transition:all .25s}
+.dg.hot{border-color:var(--red);background:var(--red);color:#fff;transform:translate(-50%,-50%) scale(1.2)}
+.dg.cold{border-color:var(--grn);background:var(--grnbg);color:var(--grn)}
+.dg.cur{border-color:var(--tx);background:var(--tx);color:var(--sf);box-shadow:0 0 0 3px var(--bd)}
+.pc{font-size:10px;color:var(--mu)}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:6px}
+.legend b{color:var(--tx)}
+.win{margin-top:14px;border:1px solid var(--grn);border-radius:8px;padding:14px;text-align:center;background:var(--grnbg)}
+.win.an{border-color:var(--bd);background:var(--chip)}
+.win.rv{border-color:var(--amb);background:var(--ambbg)}
+.tag-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--grn);border:1px solid var(--grn);border-radius:4px;padding:2px 8px;margin-right:6px}
+.tag-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--grn)}
+.st{font-size:12px;color:var(--mu)}
+#big{font-size:56px;font-weight:700;color:var(--red);line-height:1.1;cursor:pointer;margin:6px 0}
+.win.an #big{color:var(--mu)}
 .sub{font-size:14px;font-weight:600}
-.nx{font-size:12px;color:var(--mut);margin-top:3px}
-.rec{display:flex;justify-content:space-between;font-size:13px}
-.rec b{color:var(--gold)}
-.lr{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-top:1px solid #1c2f70}.lr:first-child{margin-top:8px}
-.note{font-size:11px;color:var(--mut);margin-top:8px;line-height:1.4}
-.ml h3{font-size:14px;display:flex;justify-content:space-between;margin-bottom:8px}
-#q{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0a1438;color:var(--txt);font-size:14px;margin-bottom:8px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:7px;background:#0b1747;cursor:pointer}
-.row.sel{border-color:var(--gold)}
-.row.op{border-color:var(--green);background:#0b3a35}
-.row b{font-size:14px;display:block}.row small{color:var(--mut);font-size:11px}
-.row .c{font-weight:800;font-size:15px}
-.tag{font-size:10px;font-weight:700;color:#06231a;background:var(--green);border-radius:6px;padding:2px 6px;margin-right:6px}
+.nx{font-size:12px;color:var(--mu);margin-top:3px}
+.note{font-size:12px;color:var(--mu);margin-top:10px;line-height:1.5}
+.rec{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600}
+.rec b{color:var(--red)}
+.rec .st{font-weight:400}
+.lr{display:flex;justify-content:space-between;font-size:13px;padding:10px 0;border-top:1px solid var(--bd)}
+.lr:first-child{margin-top:10px}
+.lr b{color:var(--red)}
+.ml-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.ml-h b{font-size:16px}
+#q{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-family:inherit;font-size:14px;margin-bottom:10px}
+#q:focus{outline:none;border-color:var(--red)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--sf);border:1px solid var(--bd);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.row.sel{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.row.op{background:var(--grnbg);border-color:var(--grn)}
+.rn b{display:block;font-size:14px}
+.rn small{color:var(--mu);font-size:12px}
+.row .c{font-weight:700;font-size:15px}
+.tag{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:var(--grn);border-radius:4px;padding:2px 6px;margin-right:6px}
+@media(max-width:700px){
+  header{padding-left:12px;padding-right:12px}
+  .brand{font-size:15px;gap:8px}.brand small{display:none}
+  .hr{gap:4px}.chip{padding:5px 9px;font-size:11px}
+  .shell{display:block;padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+  #tabs{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;flex-direction:row;gap:0;background:var(--sf);border-top:1px solid var(--bd);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:30}
+  #tabs button{flex:1}
+}
 </style>
 </head>
 <body>
-<header><b>MATCHES ANALYZER</b><div style="display:flex;gap:6px"><div id="snd" class="chip">sound off</div><div id="conn" class="chip">connecting…</div></div></header>
-<div id="banner" class="banner"><span id="bt">Loading…</span><span id="bc"></span></div>
+<div class="top">
+  <header>
+    <div class="brand"><span class="logo">M</span><span>Matches Analyzer <small>v18</small></span></div>
+    <div class="hr"><button id="thm" class="chip">Dark</button><div id="snd" class="chip">sound off</div><div id="conn" class="chip">connecting…</div></div>
+  </header>
+  <div id="banner" class="banner"><span id="bt">Loading…</span><span id="bc"></span></div>
+</div>
 
-<section class="card">
+<div class="shell">
+<nav id="tabs">
+  <button data-t="sig" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Signal</button>
+  <button data-t="mk"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Markets</button>
+  <button data-t="lab"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button>
+</nav>
+<main id="main">
+
+<section class="card pane on" data-p="sig">
   <div class="mk"><b id="mname">Volatility 25</b><span id="msym">R_25</span><span class="r">last 100 ticks</span></div>
   <div id="wheel"></div>
   <div class="legend"><span>Hottest: <b id="lh">-</b></span><span>Coldest: <b id="lc">-</b></span><span>Current: <b id="lcur">-</b></span></div>
   <div id="win" class="win an">
-    <span class="live">LIVE</span><span class="st" id="wst">Analyzing</span>
+    <span class="tag-live">LIVE</span><span class="st" id="wst">Analyzing</span>
     <div id="big" title="Tap to copy">—</div>
     <div class="sub"><span id="conf">0</span>% confidence</div>
     <div class="nx">Changes in <b id="nx">-</b></div>
   </div>
-  <p class="note">Tap the big digit to copy it. Confidence is a score built from digit frequency, not a win probability. Deriv digits are random, so judge the tool by the signal record below.</p>
+  <p class="note">Tap the big digit to copy it. Confidence is a score built from digit frequency, not a win probability. Deriv digits are random, so judge the tool by the signal record in the Lab tab.</p>
 </section>
 
-<section class="card">
+<section class="card pane" data-p="lab">
   <div class="rec"><span>Signal record (this session)</span><span><b id="rh">0/0</b> hits · <b id="rp">0%</b></span></div>
   <p class="note">Counts a hit when the signal digit appears as the last digit 2 ticks after the window opens (Matches, 2-tick contract). Random chance is about 10%.</p>
 </section>
 
-<section class="card">
+<section class="card pane" data-p="lab">
   <div class="rec"><span>Strategy lab</span><span class="st">hit rate vs 10% chance</span></div>
   <div id="lab"></div>
   <p class="note">Every strategy picks a digit each time a window opens, on all markets, and is scored 2 ticks later. The random guess shows what pure chance looks like. A strategy only matters if it stays clearly above it after several hundred signals.</p>
 </section>
 
-<section class="ml">
-  <h3>Your market <span class="st">Tap one to watch it instead</span></h3>
+<section class="ml pane" data-p="mk">
+  <div class="ml-h"><b>Your market</b><span class="st">Tap one to watch it instead</span></div>
   <input id="q" placeholder="Search markets…" autocomplete="off">
   <div id="list"></div>
 </section>
 
+</main>
+</div>
+
 <script>
-// Your Deriv app ID. Public tick data needs no app ID; it is kept here for the trading bot step.
-const APP_ID = "34W7bCLUMrFkZ87xmy7NN";
-// Tries Deriv's new public market-data endpoint first, then the legacy one.
+// Public Deriv tick data (no login needed). Tries the new endpoint first, then the legacy one.
 const EPS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089"];
 let ei=0,opened=false;
 const MK=[["R_10","Volatility 10"],["R_25","Volatility 25"],["R_50","Volatility 50"],["R_75","Volatility 75"],["R_100","Volatility 100"],["1HZ10V","Volatility 10 (1s)"],["1HZ15V","Volatility 15 (1s)"],["1HZ25V","Volatility 25 (1s)"],["1HZ30V","Volatility 30 (1s)"],["1HZ50V","Volatility 50 (1s)"],["1HZ75V","Volatility 75 (1s)"],["1HZ90V","Volatility 90 (1s)"],["1HZ100V","Volatility 100 (1s)"]];
@@ -95,7 +136,9 @@ const MK=[["R_10","Volatility 10"],["R_25","Volatility 25"],["R_50","Volatility 
 const PH=[["Analyzing",8],["Run your bot now",15],["Revealed",3]];
 const S={};
 MK.forEach(([s,n])=>S[s]={sym:s,iv:s.startsWith("1HZ")?1:2,name:n,d:[],pip:2,pi:0,left:PH[0][1],count:0,digit:null,best:null,hot:null,cold:null,pct:Array(10).fill(0),conf:0,pend:[]});
-let sel="R_25",LAB={blend:{n:0,h:0},hot:{n:0,h:0},cold:{n:0,h:0},last:{n:0,h:0},gap:{n:0,h:0},rand:{n:0,h:0}},stat=LAB.blend,filt="",raf=0;
+const LAB={blend:{n:0,h:0},hot:{n:0,h:0},cold:{n:0,h:0},last:{n:0,h:0},gap:{n:0,h:0},rand:{n:0,h:0}};
+const stat=LAB.blend;
+let sel="R_25",filt="",raf=0;
 const $=id=>document.getElementById(id);
 
 // Build the digit wheel once
@@ -130,10 +173,12 @@ function lab(m){
   const g={blend:m.best,hot:mx(c),cold:mn(c),last:a[a.length-1],gap:mx(gap),rand:Math.floor(Math.random()*10)};
   for(const k in g)m.pend.push({k,d:g[k],at:m.count+2});
 }
+
 let soundOn=false,AC;
 function beep(){try{navigator.vibrate&&navigator.vibrate([200,100,200]);const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.frequency.value=880;g.gain.value=.2;o.start();o.stop(AC.currentTime+.35)}catch(e){}}
 $("snd").addEventListener("click",()=>{soundOn=!soundOn;if(soundOn){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}beep()}$("snd").textContent=soundOn?"sound on":"sound off";$("snd").className="chip"+(soundOn?" on":"")});
 const LN={blend:"Blended score (the tool's signal)",hot:"Hottest digit",cold:"Coldest digit",last:"Repeat current digit",gap:"Longest unseen digit",rand:"Random guess (control)"};
+
 function onTick(m,dg){
   m.d.push(dg);if(m.d.length>100)m.d.shift();
   m.count++;
@@ -152,37 +197,52 @@ function render(){
   const m=S[sel],ph=m.pi;
   $("mname").textContent=m.name;$("msym").textContent=m.sym;
   for(let i=0;i<10;i++){
-    const e=$("d"+i);
-    e.className="dg"+(m.hot===i?" hot":"")+(m.cold===i&&m.hot!==i?" cold":"")+(m.d[m.d.length-1]===i?" cur":"");
+    $("d"+i).className="dg"+(m.hot===i?" hot":"")+(m.cold===i&&m.hot!==i?" cold":"")+(m.d[m.d.length-1]===i?" cur":"");
     $("p"+i).textContent=m.pct[i].toFixed(1)+"%";
   }
   $("lh").textContent=m.hot??"-";$("lc").textContent=m.cold??"-";
   $("lcur").textContent=m.d.length?m.d[m.d.length-1]:"-";
-  const w=$("win");w.className="win"+(ph===0?" an":ph===2?" rv":"");
+  $("win").className="win"+(ph===0?" an":ph===2?" rv":"");
   $("wst").textContent=ph===2?"HOLD · Revealed":PH[ph][0];
   $("big").textContent=ph===0||m.digit==null?"—":m.digit;
   $("conf").textContent=m.conf;$("nx").textContent=m.left*m.iv+"s";
-  const b=$("banner");b.className="banner"+(ph===1?" open":ph===2?" rev":"");
+  $("banner").className="banner"+(ph===1?" open":ph===2?" rev":"");
   $("bt").textContent=m.name+" · "+(ph===1?"Run your bot now":ph===2?"Revealed":"Analyzing");
   $("bc").textContent=m.left*m.iv+"s";
   $("rh").textContent=stat.h+"/"+stat.n;
   $("rp").textContent=(stat.n?(stat.h/stat.n*100).toFixed(0):0)+"%";
-  $("lab").innerHTML=Object.keys(LAB).map(k=>{const v=LAB[k];return `<div class="lr"><span>${LN[k]}</span><span><b style="color:var(--gold)">${v.h}/${v.n}</b> · ${v.n?(v.h/v.n*100).toFixed(1):"0.0"}%</span></div>`}).join("");
+  $("lab").innerHTML=Object.keys(LAB).map(k=>{const v=LAB[k];return `<div class="lr"><span>${LN[k]}</span><span><b>${v.h}/${v.n}</b> · ${v.n?(v.h/v.n*100).toFixed(1):"0.0"}%</span></div>`}).join("");
   // market list
   const q=filt.toLowerCase();
   const rows=Object.values(S).filter(x=>!q||x.name.toLowerCase().includes(q)||x.sym.toLowerCase().includes(q))
     .sort((a,b)=>(b.pi===1)-(a.pi===1)||b.conf-a.conf);
-  $("list").innerHTML=rows.map(x=>`<div class="row${x.pi===1?" op":""}${x.sym===sel?" sel":""}" data-s="${x.sym}"><div>${x.pi===1?'<span class="tag">Enter now</span>':""}<b style="display:inline">${x.name}</b><small>${x.pi===1?"Run now · digit "+x.digit+" · "+Math.round(x.left*x.iv)+"s left":"Live · "+x.d.length+" ticks"}</small></div><span class="c">${x.conf?x.conf+"%":"—"}</span></div>`).join("");
+  $("list").innerHTML=rows.map(x=>`<div class="row${x.pi===1?" op":""}${x.sym===sel?" sel":""}" data-s="${x.sym}"><div class="rn"><b>${x.name}</b><small>${x.pi===1?'<span class="tag">Enter now</span>digit '+x.digit+" · "+Math.round(x.left*x.iv)+"s left":"Live · "+x.d.length+" ticks"}</small></div><span class="c">${x.conf?x.conf+"%":"—"}</span></div>`).join("");
 }
 
-$("list").addEventListener("click",e=>{const r=e.target.closest(".row");if(r){sel=r.dataset.s;render()}});
+$("list").addEventListener("click",e=>{const r=e.target.closest(".row");if(r){sel=r.dataset.s;render();tab("sig")}});
 $("q").addEventListener("input",e=>{filt=e.target.value;render()});
 $("big").addEventListener("click",async()=>{
   const t=$("big").textContent;if(t==="—")return;
   try{await navigator.clipboard.writeText(t);$("wst").textContent="Copied "+t}catch(e){}
 });
 
-// Deriv WebSocket
+// Navigation
+const VIEWS={sig:["sig"],mk:["mk"],lab:["lab"]};
+function tab(t){
+  const v=VIEWS[t]||VIEWS.sig;
+  document.querySelectorAll(".pane").forEach(e=>e.classList.toggle("on",v.includes(e.dataset.p)));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  window.scrollTo(0,0);
+}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)tab(b.dataset.t)});
+
+// Light / dark theme
+$("thm").addEventListener("click",()=>{
+  const r=document.documentElement,dark=r.dataset.theme==="dark";
+  r.dataset.theme=dark?"light":"dark";$("thm").textContent=dark?"Dark":"Light";
+});
+
+// Deriv WebSocket (public ticks)
 let ws,pt;
 const lastDigit=(p,pip)=>+((+p).toFixed(pip).slice(-1));
 function chip(on){const c=$("conn");c.textContent=on?"● live":"reconnecting…";c.className="chip"+(on?" on":"")}
