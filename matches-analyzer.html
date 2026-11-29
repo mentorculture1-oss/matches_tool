@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Matches Analyzer</title>
+<style>
+:root{--bg:#070d24;--card:#0d1844;--line:#2748a6;--gold:#f5b942;--cyan:#3fe0d0;--green:#19d98b;--txt:#e8eeff;--mut:#8fa0d0;--amber:#ffb020}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% -10%,#16296e,#070d24 62%) fixed;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%;max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 24px)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+header b{font-size:17px;letter-spacing:.5px;color:var(--gold)}
+.chip{font-size:12px;padding:5px 10px;border-radius:99px;background:#0d1844;border:1px solid var(--line);color:var(--mut)}
+.chip.on{color:var(--green);border-color:var(--green)}
+.banner{display:flex;justify-content:space-between;padding:9px 12px;border-radius:10px;font-weight:700;font-size:14px;margin-bottom:10px;background:#12307a;color:#cfe0ff}
+.banner.open{background:#0f6b4a;color:#c9ffe9}
+.banner.rev{background:#6b4a0f;color:#ffe7b8}
+.card{background:linear-gradient(180deg,#0f1f55,#0a1438);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.mk{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.mk b{font-size:16px}.mk span{font-size:12px;color:var(--gold)}.mk .r{margin-left:auto;color:var(--mut)}
+#wheel{position:relative;width:min(100%,340px);aspect-ratio:1;margin:6px auto}
+.dg,.pc{position:absolute;transform:translate(-50%,-50%);font-style:normal;text-decoration:none}
+.dg{width:13.5%;aspect-ratio:1;border-radius:50%;border:3px solid #b98a2e;background:#10204f;display:grid;place-items:center;font-weight:800;font-size:clamp(12px,4vw,17px);transition:all .25s}
+.dg.hot{border-color:var(--gold);background:#7a5a14;box-shadow:0 0 14px var(--gold);transform:translate(-50%,-50%) scale(1.22)}
+.dg.cold{border-color:var(--cyan);background:#0d4a52}
+.dg.cur{background:#fff;color:#0a1438;box-shadow:0 0 14px #fff}
+.pc{font-size:10px;color:var(--mut)}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.legend b{color:var(--txt)}
+.win{margin-top:12px;border:1px solid #1d8f75;border-radius:14px;padding:12px;text-align:center;background:#08213a}
+.win.an{border-color:var(--line);background:#0a1844}
+.win.rv{border-color:#a97a1c;background:#241a08}
+.live{display:inline-block;font-size:11px;font-weight:700;color:var(--green);border:1px solid var(--green);border-radius:99px;padding:2px 9px;margin-right:6px}
+.st{font-size:12px;color:var(--mut)}
+#big{font-size:56px;font-weight:800;color:var(--gold);line-height:1.1;cursor:pointer;margin:6px 0}
+.win.an #big{color:#5f77b8}
+.sub{font-size:14px;font-weight:600}
+.nx{font-size:12px;color:var(--mut);margin-top:3px}
+.rec{display:flex;justify-content:space-between;font-size:13px}
+.rec b{color:var(--gold)}
+.lr{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-top:1px solid #1c2f70}.lr:first-child{margin-top:8px}
+.note{font-size:11px;color:var(--mut);margin-top:8px;line-height:1.4}
+.ml h3{font-size:14px;display:flex;justify-content:space-between;margin-bottom:8px}
+#q{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0a1438;color:var(--txt);font-size:14px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:7px;background:#0b1747;cursor:pointer}
+.row.sel{border-color:var(--gold)}
+.row.op{border-color:var(--green);background:#0b3a35}
+.row b{font-size:14px;display:block}.row small{color:var(--mut);font-size:11px}
+.row .c{font-weight:800;font-size:15px}
+.tag{font-size:10px;font-weight:700;color:#06231a;background:var(--green);border-radius:6px;padding:2px 6px;margin-right:6px}
+</style>
+</head>
+<body>
+<header><b>MATCHES ANALYZER</b><div style="display:flex;gap:6px"><div id="snd" class="chip">sound off</div><div id="conn" class="chip">connecting…</div></div></header>
+<div id="banner" class="banner"><span id="bt">Loading…</span><span id="bc"></span></div>
+
+<section class="card">
+  <div class="mk"><b id="mname">Volatility 25</b><span id="msym">R_25</span><span class="r">last 100 ticks</span></div>
+  <div id="wheel"></div>
+  <div class="legend"><span>Hottest: <b id="lh">-</b></span><span>Coldest: <b id="lc">-</b></span><span>Current: <b id="lcur">-</b></span></div>
+  <div id="win" class="win an">
+    <span class="live">LIVE</span><span class="st" id="wst">Analyzing</span>
+    <div id="big" title="Tap to copy">—</div>
+    <div class="sub"><span id="conf">0</span>% confidence</div>
+    <div class="nx">Changes in <b id="nx">-</b></div>
+  </div>
+  <p class="note">Tap the big digit to copy it. Confidence is a score built from digit frequency, not a win probability. Deriv digits are random, so judge the tool by the signal record below.</p>
+</section>
+
+<section class="card">
+  <div class="rec"><span>Signal record (this session)</span><span><b id="rh">0/0</b> hits · <b id="rp">0%</b></span></div>
+  <p class="note">Counts a hit when the signal digit appears as the last digit 2 ticks after the window opens (Matches, 2-tick contract). Random chance is about 10%.</p>
+</section>
+
+<section class="card">
+  <div class="rec"><span>Strategy lab</span><span class="st">hit rate vs 10% chance</span></div>
+  <div id="lab"></div>
+  <p class="note">Every strategy picks a digit each time a window opens, on all markets, and is scored 2 ticks later. The random guess shows what pure chance looks like. A strategy only matters if it stays clearly above it after several hundred signals.</p>
+</section>
+
+<section class="ml">
+  <h3>Your market <span class="st">Tap one to watch it instead</span></h3>
+  <input id="q" placeholder="Search markets…" autocomplete="off">
+  <div id="list"></div>
+</section>
+
+<script>
+// Your Deriv app ID. Public tick data needs no app ID; it is kept here for the trading bot step.
+const APP_ID = "34W7bCLUMrFkZ87xmy7NN";
+// Tries Deriv's new public market-data endpoint first, then the legacy one.
+const EPS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089"];
+let ei=0,opened=false;
+const MK=[["R_10","Volatility 10"],["R_25","Volatility 25"],["R_50","Volatility 50"],["R_75","Volatility 75"],["R_100","Volatility 100"],["1HZ10V","Volatility 10 (1s)"],["1HZ15V","Volatility 15 (1s)"],["1HZ25V","Volatility 25 (1s)"],["1HZ30V","Volatility 30 (1s)"],["1HZ50V","Volatility 50 (1s)"],["1HZ75V","Volatility 75 (1s)"],["1HZ90V","Volatility 90 (1s)"],["1HZ100V","Volatility 100 (1s)"]];
+// Phases per market (in ticks): analyzing 8 -> run your bot now 15 -> revealed 3. 1s markets tick every 1s, the others every 2s.
+const PH=[["Analyzing",8],["Run your bot now",15],["Revealed",3]];
+const S={};
+MK.forEach(([s,n])=>S[s]={sym:s,iv:s.startsWith("1HZ")?1:2,name:n,d:[],pip:2,pi:0,left:PH[0][1],count:0,digit:null,best:null,hot:null,cold:null,pct:Array(10).fill(0),conf:0,pend:[]});
+let sel="R_25",LAB={blend:{n:0,h:0},hot:{n:0,h:0},cold:{n:0,h:0},last:{n:0,h:0},gap:{n:0,h:0},rand:{n:0,h:0}},stat=LAB.blend,filt="",raf=0;
+const $=id=>document.getElementById(id);
+
+// Build the digit wheel once
+const W=$("wheel");
+for(let i=0;i<10;i++){
+  const a=i*Math.PI/5,x=50+33*Math.sin(a),y=50-33*Math.cos(a),lx=50+45*Math.sin(a),ly=50-45*Math.cos(a);
+  W.insertAdjacentHTML("beforeend",`<i class="dg" id="d${i}" style="left:${x}%;top:${y}%">${i}</i><u class="pc" id="p${i}" style="left:${lx}%;top:${ly}%">0%</u>`);
+}
+
+function analyze(m){
+  const a=m.d,n=a.length;
+  if(n<20){m.best=null;m.conf=0;return}
+  const c=Array(10).fill(0),r=Array(10).fill(0),rec=a.slice(-20);
+  a.forEach(x=>c[x]++);rec.forEach(x=>r[x]++);
+  m.pct=c.map(x=>x/n*100);
+  let bi=0,bs=-1,hot=0,cold=0;
+  c.forEach((v,i)=>{
+    const s=.6*v/n+.4*r[i]/rec.length;
+    if(s>bs){bs=s;bi=i}
+    if(v>c[hot])hot=i;
+    if(v<c[cold])cold=i;
+  });
+  m.best=bi;m.hot=hot;m.cold=cold;
+  m.conf=Math.max(50,Math.min(95,Math.round(50+250*(bs-.1))));
+}
+
+function lab(m){
+  const a=m.d,c=Array(10).fill(0),gap=Array(10).fill(a.length);
+  a.forEach(x=>c[x]++);
+  for(let i=0;i<10;i++){const j=a.lastIndexOf(i);if(j>=0)gap[i]=a.length-1-j}
+  const mx=f=>f.indexOf(Math.max(...f)),mn=f=>f.indexOf(Math.min(...f));
+  const g={blend:m.best,hot:mx(c),cold:mn(c),last:a[a.length-1],gap:mx(gap),rand:Math.floor(Math.random()*10)};
+  for(const k in g)m.pend.push({k,d:g[k],at:m.count+2});
+}
+let soundOn=false,AC;
+function beep(){try{navigator.vibrate&&navigator.vibrate([200,100,200]);const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.frequency.value=880;g.gain.value=.2;o.start();o.stop(AC.currentTime+.35)}catch(e){}}
+$("snd").addEventListener("click",()=>{soundOn=!soundOn;if(soundOn){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}beep()}$("snd").textContent=soundOn?"sound on":"sound off";$("snd").className="chip"+(soundOn?" on":"")});
+const LN={blend:"Blended score (the tool's signal)",hot:"Hottest digit",cold:"Coldest digit",last:"Repeat current digit",gap:"Longest unseen digit",rand:"Random guess (control)"};
+function onTick(m,dg){
+  m.d.push(dg);if(m.d.length>100)m.d.shift();
+  m.count++;
+  analyze(m);
+  m.pend=m.pend.filter(p=>{if(m.count>=p.at){LAB[p.k].n++;if(dg===p.d)LAB[p.k].h++;return false}return true});
+  m.left--;
+  if(m.left<=0){
+    m.pi=(m.pi+1)%3;m.left=PH[m.pi][1];
+    if(m.pi===1&&m.best!=null){m.digit=m.best;lab(m);if(soundOn&&m.sym===sel)beep()}
+  }
+}
+
+function sched(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
+
+function render(){
+  const m=S[sel],ph=m.pi;
+  $("mname").textContent=m.name;$("msym").textContent=m.sym;
+  for(let i=0;i<10;i++){
+    const e=$("d"+i);
+    e.className="dg"+(m.hot===i?" hot":"")+(m.cold===i&&m.hot!==i?" cold":"")+(m.d[m.d.length-1]===i?" cur":"");
+    $("p"+i).textContent=m.pct[i].toFixed(1)+"%";
+  }
+  $("lh").textContent=m.hot??"-";$("lc").textContent=m.cold??"-";
+  $("lcur").textContent=m.d.length?m.d[m.d.length-1]:"-";
+  const w=$("win");w.className="win"+(ph===0?" an":ph===2?" rv":"");
+  $("wst").textContent=ph===2?"HOLD · Revealed":PH[ph][0];
+  $("big").textContent=ph===0||m.digit==null?"—":m.digit;
+  $("conf").textContent=m.conf;$("nx").textContent=m.left*m.iv+"s";
+  const b=$("banner");b.className="banner"+(ph===1?" open":ph===2?" rev":"");
+  $("bt").textContent=m.name+" · "+(ph===1?"Run your bot now":ph===2?"Revealed":"Analyzing");
+  $("bc").textContent=m.left*m.iv+"s";
+  $("rh").textContent=stat.h+"/"+stat.n;
+  $("rp").textContent=(stat.n?(stat.h/stat.n*100).toFixed(0):0)+"%";
+  $("lab").innerHTML=Object.keys(LAB).map(k=>{const v=LAB[k];return `<div class="lr"><span>${LN[k]}</span><span><b style="color:var(--gold)">${v.h}/${v.n}</b> · ${v.n?(v.h/v.n*100).toFixed(1):"0.0"}%</span></div>`}).join("");
+  // market list
+  const q=filt.toLowerCase();
+  const rows=Object.values(S).filter(x=>!q||x.name.toLowerCase().includes(q)||x.sym.toLowerCase().includes(q))
+    .sort((a,b)=>(b.pi===1)-(a.pi===1)||b.conf-a.conf);
+  $("list").innerHTML=rows.map(x=>`<div class="row${x.pi===1?" op":""}${x.sym===sel?" sel":""}" data-s="${x.sym}"><div>${x.pi===1?'<span class="tag">Enter now</span>':""}<b style="display:inline">${x.name}</b><small>${x.pi===1?"Run now · digit "+x.digit+" · "+Math.round(x.left*x.iv)+"s left":"Live · "+x.d.length+" ticks"}</small></div><span class="c">${x.conf?x.conf+"%":"—"}</span></div>`).join("");
+}
+
+$("list").addEventListener("click",e=>{const r=e.target.closest(".row");if(r){sel=r.dataset.s;render()}});
+$("q").addEventListener("input",e=>{filt=e.target.value;render()});
+$("big").addEventListener("click",async()=>{
+  const t=$("big").textContent;if(t==="—")return;
+  try{await navigator.clipboard.writeText(t);$("wst").textContent="Copied "+t}catch(e){}
+});
+
+// Deriv WebSocket
+let ws,pt;
+const lastDigit=(p,pip)=>+((+p).toFixed(pip).slice(-1));
+function chip(on){const c=$("conn");c.textContent=on?"● live":"reconnecting…";c.className="chip"+(on?" on":"")}
+function connect(){
+  ws=new WebSocket(EPS[ei]);
+  ws.onopen=()=>{
+    opened=true;chip(true);
+    MK.forEach(([s])=>ws.send(JSON.stringify({ticks_history:s,adjust_start_time:1,count:100,end:"latest",style:"ticks",subscribe:1})));
+    pt=setInterval(()=>{if(ws.readyState===1)ws.send('{"ping":1}')},30000);
+  };
+  ws.onmessage=e=>{
+    let j;try{j=JSON.parse(e.data)}catch(x){return}
+    if(j.error)return;
+    if(j.msg_type==="history"){
+      const m=S[j.echo_req.ticks_history];if(!m)return;
+      m.pip=j.pip_size||m.pip;
+      m.d=j.history.prices.slice(-100).map(p=>lastDigit(p,m.pip));
+      analyze(m);sched();
+    }else if(j.msg_type==="tick"){
+      const t=j.tick,m=S[t.symbol];if(!m)return;
+      m.pip=t.pip_size||m.pip;
+      onTick(m,lastDigit(t.quote,m.pip));sched();
+    }
+  };
+  ws.onclose=()=>{clearInterval(pt);chip(false);if(!opened)ei=(ei+1)%EPS.length;opened=false;setTimeout(connect,2000)};
+  ws.onerror=()=>ws.close();
+}
+render();connect();
+</script>
+</body>
+</html>
